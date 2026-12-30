@@ -214,13 +214,15 @@ function getLeavesShaking(timeLeft, time) {
 
 function getTiles() {
     let tiles_day = document.createElement("canvas");
-    tiles_day.width = 400;
+    tiles_day.width = 406;
     tiles_day.height = canvas.height;
     let tiles_day_ctx = tiles_day.getContext("2d");
+    tiles_day_ctx.drawImage(assets.get("spr/bg_beach_edge_day.png"), 358, 0);
     let tiles_night = document.createElement("canvas");
-    tiles_night.width = 400;
+    tiles_night.width = 406;
     tiles_night.height = canvas.height;
     let tiles_night_ctx = tiles_night.getContext("2d");
+    tiles_night_ctx.drawImage(assets.get("spr/bg_beach_edge_night.png"), 358, 0);
     for (let tile of tilekeys) {
         let st0 = getTile(tile, 0);
         let st1 = getTile(tile, 1);
@@ -231,6 +233,12 @@ function getTiles() {
             tiles_night_ctx.drawImage(st1, dt.x*20, dt.y*20);
         }
     }
+    let beachtable_day = assets.get("spr/spr_npc_beachtable_day.png");
+    let beachtable_night = assets.get("spr/spr_npc_beachtable_night.png");
+    tiles_day_ctx.drawImage(beachtable_day, 80, 150);
+    tiles_day_ctx.drawImage(beachtable_day, 160, 150);
+    tiles_night_ctx.drawImage(beachtable_night, 80, 150);
+    tiles_night_ctx.drawImage(beachtable_night, 160, 150);
     return {"day": tiles_day, "evening": assets.get("spr/spr_lw_beach_bg_sunset_full.png"), "night": tiles_night};
 }
 
@@ -263,7 +271,7 @@ function main() {
     }, 1000/30);
     setInterval(function () {
         ctx.drawImage(towntiles[time], 0, 0);
-        let x = 400;
+        let x = 402;
         let y = 0;
         for (let i = 0; i < leaves_shaking.width; i++) {
             ctx.drawImage(leaves_shaking, i, 0, 1, leaves_shaking.height, x+i+(Math.sin((wave_siner+i)/30)*2), y, 1, leaves_shaking.height);
@@ -277,7 +285,7 @@ let scale;
 let ctx;
 
 const assets = new Map();
-const paths = ["spr/bg_towntiles_tileset.png", "spr/spr_leaves_shaking_day.png", "spr/spr_lw_beach_bg_sunset_full.png", "spr/spr_leaves_shaking_evening.png", "spr/spr_leaves_shaking_night.png"];
+const paths = ["spr/bg_towntiles_tileset.png", "spr/spr_leaves_shaking_day.png", "spr/spr_lw_beach_bg_sunset_full.png", "spr/spr_leaves_shaking_evening.png", "spr/spr_leaves_shaking_night.png", "spr/spr_npc_beachtable_day.png", "spr/spr_npc_beachtable_night.png", "spr/bg_beach_edge_day.png", "spr/bg_beach_edge_night.png"];
 
 async function load() {
     canvas = document.createElement("canvas");
