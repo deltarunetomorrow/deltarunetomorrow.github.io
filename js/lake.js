@@ -1,6 +1,6 @@
 "use strict";
 
-let font = new FontFace("fnt_main", 'url("/fnt/fnt_main.ttf")');
+let font = new FontFace("fnt_main", 'url("./fnt/fnt_main.ttf")');
 const grid = {"rows": 12, "columns": 20}
 let tiles = {
     187: [],
@@ -160,16 +160,7 @@ function getNearestColour(cols, c) {
     return `${r[0]},${r[1]},${r[2]}`;
 }
 
-let canvas = document.createElement("canvas");
-canvas.width = 640;
-canvas.height = 240;
-let scale = visualViewport.height/canvas.height;
-canvas.style.position = "absolute";
-canvas.style.imageRendering = "pixelated";
-canvas.style.scale = scale
-canvas.style.top = `${canvas.height/2*(scale-1)}px`;
-canvas.style.right = `${canvas.width/2*(scale-1)}px`;
-let ctx = canvas.getContext("2d");
+let page;
 
 function getTile(tile, palswap_id) {
     let tileset = assets.get("spr/bg_towntiles_tileset.png");
@@ -206,47 +197,19 @@ function whatTimeIsIt() {
     } else return "night";
 }
 
-function getLeavesShaking(timeLeft) {
-    let leaves_shaking_spr = assets.get("spr/spr_leaves_shaking.png");
-    let leaves_shaking_day = document.createElement("canvas");
-    leaves_shaking_day.width = leaves_shaking_spr.width;
-    leaves_shaking_day.height = leaves_shaking_spr.height;
-    let leaves_shaking_day_ctx = leaves_shaking_day.getContext("2d");
-    let leaves_shaking_evening = document.createElement("canvas");
-    leaves_shaking_evening.width = leaves_shaking_spr.width;
-    leaves_shaking_evening.height = leaves_shaking_spr.height;
-    let leaves_shaking_evening_ctx = leaves_shaking_evening.getContext("2d");
-    let leaves_shaking_night = document.createElement("canvas");
-    leaves_shaking_night.width = leaves_shaking_spr.width;
-    leaves_shaking_night.height = leaves_shaking_spr.height;
-    let leaves_shaking_night_ctx = leaves_shaking_night.getContext("2d");
-    leaves_shaking_day_ctx.font = `16px fnt_main`;
-    leaves_shaking_evening_ctx.font = `16px fnt_main`;
-    leaves_shaking_night_ctx.font = `16px fnt_main`;
-    leaves_shaking_day_ctx.fillStyle = `#a06040`;
-    leaves_shaking_evening_ctx.fillStyle = `#d52d09`;
-    leaves_shaking_night_ctx.fillStyle = `#a06040`;
-    leaves_shaking_day_ctx.drawImage(leaves_shaking_spr, 0, 0);
-    leaves_shaking_evening_ctx.drawImage(assets.get("spr/spr_leaves_shaking_sunset.png"), 0, 0);
-    leaves_shaking_night_ctx.drawImage(leaves_shaking_spr, 0, 0);
-    leaves_shaking_day_ctx.fillText(timeLeft, leaves_shaking_spr.width/8, 16 + leaves_shaking_spr.height/2);
-    leaves_shaking_evening_ctx.fillText(timeLeft, leaves_shaking_spr.width/8, 16 + leaves_shaking_spr.height/2);
-    leaves_shaking_night_ctx.fillText(timeLeft, leaves_shaking_spr.width/8, 16 + leaves_shaking_spr.height/2);
-    let D0 = leaves_shaking_day_ctx.getImageData(0, 0, leaves_shaking_spr.width, leaves_shaking_spr.height);
-    let d0 = D0.data;
-    let D1 = leaves_shaking_night_ctx.getImageData(0, 0, leaves_shaking_spr.width, leaves_shaking_spr.height);
-    let d1 = D1.data;
-    for (let i = 0; i < d0.length; i += 4) {
-        let newcol0 = pal_leaves_shaking[getNearestColour(cols_leaves_shaking, [d0[i],d0[i+1],d0[i+2]])][0].split(",");
-        let newcol1 = pal_leaves_shaking[getNearestColour(cols_leaves_shaking, [d1[i],d1[i+1],d1[i+2]])][1].split(",");
-        for (let j = 0; j < newcol0.length; j++) {
-            d0[i+j] = parseInt(newcol0[j]);
-            d1[i+j] = parseInt(newcol1[j]);
-        }
-    }
-    leaves_shaking_day_ctx.putImageData(D0, 0, 0);
-    leaves_shaking_night_ctx.putImageData(D1, 0, 0);
-    return {"day": leaves_shaking_day, "evening": leaves_shaking_evening, "night": leaves_shaking_night};
+function getLeavesShaking(timeLeft, time) {
+    let spr = assets.get(`spr/spr_leaves_shaking_${time}.png`);
+    let c = document.createElement("canvas");
+    c.width = spr.width;
+    c.height = spr.height;
+    let cc = c.getContext("2d");
+    let s = 32;
+    cc.font = `${s}px fnt_main`;
+    cc.fillStyle = ({"day": `#a06040`, "evening": `#d52d09`, "night": `#402640`})[time];
+    cc.textAlign = "center";
+    cc.drawImage(spr, 0, 0);
+    cc.fillText(timeLeft, c.width/4, s/2+spr.height/2);
+    return c;
 }
 
 function getTiles() {
@@ -273,21 +236,22 @@ function getTiles() {
 
 function main() {
     document.body.style.overflow = "hidden";
-    let timeLeft = calcTime().timeLeft;
-    let prevTimeLeft = timeLeft;
-    let ls = getLeavesShaking(timeLeft);
-    let towntiles = getTiles();
-    // draw
-    let alpha = 1;
-    document.body.appendChild(canvas);
     let time = whatTimeIsIt();
     let prevTime = time;
-    setInterval(function () {
+    let timeLeft = calcTime().timeLeft;
+    let prevTimeLeft = timeLeft;
+    let leaves_shaking = getLeavesShaking(timeLeft, time);
+    let towntiles = getTiles();
+    let alpha = 1;
+    document.body.appendChild(canvas);
+    setInterval(function() {
         timeLeft = calcTime().timeLeft;
         if (timeLeft !== prevTimeLeft) {
-            ls = getLeavesShaking(timeLeft);
+            leaves_shaking = getLeavesShaking(timeLeft, time);
         }
         prevTimeLeft = timeLeft;
+    }, 1000/30);
+    setInterval(function() {
         time = whatTimeIsIt();
         if (time !== prevTime) {
             ctx.globalAlpha = 0;
@@ -296,8 +260,9 @@ function main() {
             ctx.globalAlpha += 0.0001;
         }
         prevTime = time;
+    }, 1000/30);
+    setInterval(function () {
         ctx.drawImage(towntiles[time], 0, 0);
-        let leaves_shaking = ls[time];
         let x = 400;
         let y = 0;
         for (let i = 0; i < leaves_shaking.width; i++) {
@@ -307,10 +272,25 @@ function main() {
     }, 1000/30);
 }
 
+let canvas;
+let scale;
+let ctx;
+
 const assets = new Map();
-const paths = ["spr/bg_towntiles_tileset.png", "spr/spr_leaves_shaking.png", "spr/spr_lw_beach_bg_sunset_full.png", "spr/spr_leaves_shaking_sunset.png"];
+const paths = ["spr/bg_towntiles_tileset.png", "spr/spr_leaves_shaking_day.png", "spr/spr_lw_beach_bg_sunset_full.png", "spr/spr_leaves_shaking_evening.png", "spr/spr_leaves_shaking_night.png"];
 
 async function load() {
+    canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 240;
+    scale = visualViewport.height/canvas.height;
+    canvas.style.position = "absolute";
+    canvas.style.imageRendering = "pixelated";
+    canvas.style.scale = scale
+    canvas.style.top = `${canvas.height/2*(scale-1)}px`;
+    canvas.style.right = `${canvas.width/2*(scale-1)}px`;
+    ctx = canvas.getContext("2d");
+    console.log(page)
     new Promise((resolve, reject) => {
         let count = 0;
         let goal = paths.length;
